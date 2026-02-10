@@ -1,15 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { Modal, Button } from 'react-bootstrap';
 import 'bootstrap/dist/css/bootstrap.min.css';
-import AWS from 'aws-sdk';
+import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
+import { DynamoDBDocumentClient, GetCommand, PutCommand } from '@aws-sdk/lib-dynamodb';
 
-AWS.config.update({
+const client = new DynamoDBClient({
     region: 'us-east-1',
-    accessKeyId: 'AKIAY4QIKKWUDHQWUEWL',
-    secretAccessKey: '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',
+    credentials: {
+        accessKeyId: process.env.REACT_APP_AWS_ACCESS_KEY_ID,
+        secretAccessKey: process.env.REACT_APP_AWS_SECRET_ACCESS_KEY,
+    },
 });
 
-const dynamoDb = new AWS.DynamoDB.DocumentClient();
+const dynamoDb = DynamoDBDocumentClient.from(client);
 const tableName = 'newsletter-db';
 
 const Newsletter = ({handleClose}) => {
@@ -28,7 +31,7 @@ const Newsletter = ({handleClose}) => {
                 "correo": correo
             }
         };
-        const result = await dynamoDb.get(params).promise();
+        const result = await dynamoDb.send(new GetCommand(params));
         return result.Item;
     };
 
@@ -39,7 +42,7 @@ const Newsletter = ({handleClose}) => {
                 "correo": correo
             }
         };
-        await dynamoDb.put(params).promise();
+        await dynamoDb.send(new PutCommand(params));
     };
 
     const handleSubmit = async (event) => {

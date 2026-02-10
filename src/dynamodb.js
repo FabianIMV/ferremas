@@ -1,49 +1,43 @@
-import { Lambda, config } from 'aws-sdk';
+import { LambdaClient, InvokeCommand } from '@aws-sdk/client-lambda';
 
-config.update({
+const lambda = new LambdaClient({
   region: 'us-east-1',
-  accessKeyId: 'AKIAY4QIKKWUDHQWUEWL',
-  secretAccessKey: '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',
+  credentials: {
+    accessKeyId: process.env.REACT_APP_AWS_ACCESS_KEY_ID,
+    secretAccessKey: process.env.REACT_APP_AWS_SECRET_ACCESS_KEY,
+  },
 });
 
-const lambda = new Lambda();
-
-export function searchProducts(searchTerm = '', isCategorySearch = false) {
+export async function searchProducts(searchTerm = '', isCategorySearch = false) {
   const params = {
     FunctionName: 'consultaProductos',
     Payload: JSON.stringify({ body: JSON.stringify({ searchTerm, isCategorySearch }) }),
   };
 
-  return new Promise((resolve, reject) => {
-    lambda.invoke(params, function(err, data) {
-      if (err) {
-        reject(err);
-      } else {
-        const payload = JSON.parse(data.Payload);
-        const body = JSON.parse(payload.body);
-        resolve(body);
-        console.log(body)
-      }
-    });
-  });
+  try {
+    const data = await lambda.send(new InvokeCommand(params));
+    const payload = JSON.parse(new TextDecoder().decode(data.Payload));
+    const body = JSON.parse(payload.body);
+    console.log(body);
+    return body;
+  } catch (error) {
+    throw error;
+  }
 }
 
-export function manejaStock(productName, newStock) {
+export async function manejaStock(productName, newStock) {
   const params = {
     FunctionName: 'manejaStock',
     Payload: JSON.stringify({ body: JSON.stringify({ productName, newStock }) }),
   };
 
-  return new Promise((resolve, reject) => {
-    lambda.invoke(params, function(err, data) {
-      if (err) {
-        reject(err);
-      } else {
-        const payload = JSON.parse(data.Payload);
-        const body = JSON.parse(payload.body);
-        resolve(body);
-        console.log(body)
-      }
-    });
-  });
+  try {
+    const data = await lambda.send(new InvokeCommand(params));
+    const payload = JSON.parse(new TextDecoder().decode(data.Payload));
+    const body = JSON.parse(payload.body);
+    console.log(body);
+    return body;
+  } catch (error) {
+    throw error;
+  }
 }
