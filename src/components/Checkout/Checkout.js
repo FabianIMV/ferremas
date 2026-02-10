@@ -7,18 +7,18 @@ import CartContext from '../Cart/CartContext';
 import {useNavigate} from 'react-router-dom';
 import './Checkout.css';
 
-import { Lambda, config } from 'aws-sdk';
+import { LambdaClient, InvokeCommand } from '@aws-sdk/client-lambda';
 
-config.update({
+const lambdaClient = new LambdaClient({
     region: 'us-east-1',
-    accessKeyId: 'AKIAY4QIKKWUDHQWUEWL',
-    secretAccessKey: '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',
+    credentials: {
+        accessKeyId: process.env.REACT_APP_AWS_ACCESS_KEY_ID,
+        secretAccessKey: process.env.REACT_APP_AWS_SECRET_ACCESS_KEY,
+    },
 });
 
 async function initiateWebpayTransaction(body) {
     console.log('enviando solicitud a lambda: ', body)
-
-    const lambda = new Lambda();
 
     const params = {
         FunctionName: 'intermediario-webpay',
@@ -26,7 +26,7 @@ async function initiateWebpayTransaction(body) {
         Payload: JSON.stringify({ body }),
     };
 
-    const response = await lambda.invoke(params).promise();
+    const response = await lambdaClient.send(new InvokeCommand(params));
 
     if (!response.Payload) {
         throw new Error('No se pudo obtener la respuesta de Lambda');
@@ -34,7 +34,7 @@ async function initiateWebpayTransaction(body) {
 
     console.log('Respuesta de Lambda recibida', response.Payload);
 
-    const responseBody = JSON.parse(response.Payload).body;
+    const responseBody = JSON.parse(new TextDecoder().decode(response.Payload)).body;
 
     return responseBody;
 }
